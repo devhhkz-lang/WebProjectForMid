@@ -1,13 +1,24 @@
 /* Foodly — home page */
 (() => {
   const EMOJI = { Burgers: '🍔', Pizza: '🍕', Sushi: '🍣', Salads: '🥗', Desserts: '🍰', Drinks: '🥤' };
-  const dishes = DB.dishes.all();
+  const categories = document.getElementById('categories');
+  const popular = document.getElementById('popular');
 
-  document.getElementById('categories').innerHTML = DB.dishes.categories().map((c) =>
-    `<a class="cat-tile" href="menu.html?cat=${encodeURIComponent(c)}"><span class="emoji" aria-hidden="true">${EMOJI[c] || '🍽️'}</span>${App.esc(c)}</a>`).join('');
+  function renderCatalog(names, dishes) {
+    categories.innerHTML = names.map((name) =>
+      `<a class="cat-tile" href="menu.html?cat=${encodeURIComponent(name)}"><span class="emoji" aria-hidden="true">${EMOJI[name] || '🍽️'}</span>${App.esc(name)}</a>`).join('');
+    popular.innerHTML = dishes.length ? dishes.slice(0, 4).map(App.dishCard).join('') : 'No dishes available.';
+  }
 
-  const top = [...dishes].sort((a, b) => b.rating - a.rating).slice(0, 4);
-  document.getElementById('popular').innerHTML = top.map(App.dishCard).join('');
+  fetch('api/catalog.php')
+    .then((response) => {
+      if (!response.ok) throw new Error('Catalog request failed');
+      return response.json();
+    })
+    .then(({ categories, dishes }) => renderCatalog(categories, dishes))
+    .catch(() => {
+      popular.textContent = 'Could not load popular dishes.';
+    });
 
   document.getElementById('hero-search').addEventListener('submit', (e) => {
     e.preventDefault();

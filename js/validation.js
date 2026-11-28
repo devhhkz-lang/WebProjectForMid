@@ -137,8 +137,10 @@ const Validation = (() => {
       });
     });
 
-    form.addEventListener('submit', (e) => {
+    let submitting = false;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitting) return;
       showFormAlert(form, '');
       const all = values(form);
       let firstBad = null;
@@ -150,7 +152,17 @@ const Validation = (() => {
         firstBad.focus();
         return;
       }
-      onValid(all, form);
+      submitting = true;
+      const submit = e.submitter;
+      if (submit) submit.disabled = true;
+      try {
+        await onValid(all, form);
+      } catch (error) {
+        showFormAlert(form, error.message || 'Please try again.');
+      } finally {
+        submitting = false;
+        if (submit) submit.disabled = false;
+      }
     });
 
     return { reset() { touched.clear(); form.querySelectorAll('.field').forEach((f) => f.classList.remove('invalid', 'valid')); form.querySelectorAll('.error').forEach((b) => (b.textContent = '')); showFormAlert(form, ''); } };

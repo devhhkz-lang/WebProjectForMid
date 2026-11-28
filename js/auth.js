@@ -42,19 +42,16 @@
       email: [
         R.required('Email is required'),
         R.email(),
-        R.custom((v) => (DB.users.byEmail(v) ? 'An account with this email already exists' : '')),
       ],
       phone: [R.optional(R.phone())],
       dob: [R.birthDate()],
       password: [R.required('Password is required'), R.minLength(8, 'Password must be at least 8 characters'), R.password()],
       confirm: [R.required('Please confirm your password'), R.match('password')],
-    }, (v) => {
-      const user = DB.users.add({
+    }, async (v) => {
+      await DB.users.add({
         firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email,
         phone: v.phone.trim(), dob: v.dob, photo, password: v.password,
       });
-      DB.session.set(user.id);
-      DB.cart.mergeGuest(user.id);
       location.href = next();
     });
   }
@@ -65,23 +62,14 @@
     Validation.attach(login, {
       email: [R.required('Please enter your email'), R.email()],
       password: [R.required('Please enter your password')],
-    }, (v, form) => {
-      const user = DB.users.byEmail(v.email);
-      if (!user) {
-        Validation.setError(form.elements.email, 'No account found with this email');
-        form.elements.email.focus();
-        return;
-      }
-      if (!DB.users.checkPassword(user, v.password)) {
-        Validation.setError(form.elements.password, 'Incorrect password. Please try again');
-        form.elements.password.focus();
-        return;
-      }
-      DB.session.set(user.id);
-      DB.cart.mergeGuest(user.id);
+    }, async (v) => {
+      await DB.users.login(v.email, v.password);
       location.href = next();
     });
 
+    document.querySelectorAll('[data-fill]').forEach((button) => {
+      if (!DB.demo) button.closest('.demo-box')?.remove();
+    });
     document.querySelectorAll('[data-fill]').forEach((b) =>
       b.addEventListener('click', () => {
         const [e, p] = b.dataset.fill.split('|');
@@ -96,8 +84,7 @@
     Validation.attach(forgot, {
       email: [R.required('Please enter your email'), R.email()],
     }, (v) => {
-      // demo: no email is actually sent
-      Validation.showFormAlert(forgot, 'If an account exists for ' + v.email + ', a reset link has been sent (demo).', 'success');
+      Validation.showFormAlert(forgot, 'Email recovery is unavailable in this installation. Contact the Foodly administrator.');
     });
   }
 })();

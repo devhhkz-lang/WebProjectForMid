@@ -35,23 +35,6 @@
   for (let h = 10; h <= 22; h++) { slots.push(`${pad(h)}:00`); if (h < 22) slots.push(`${pad(h)}:30`); }
   form.elements.time.innerHTML = slots.map((s) => `<option value="${s}">${s === 'ASAP' ? 'As soon as possible (30–45 min)' : s}</option>`).join('');
 
-  // payment switch
-  const cardBox = document.getElementById('card-fields');
-  const isCard = (all) => all.payment === 'card';
-  form.querySelectorAll('input[name="payment"]').forEach((r) =>
-    r.addEventListener('change', () => { cardBox.hidden = form.elements.payment.value !== 'card'; }));
-
-  // input formatting for card fields
-  form.elements.cardNumber.addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
-  });
-  form.elements.cardExpiry.addEventListener('input', (e) => {
-    let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-    if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
-    e.target.value = v;
-  });
-  form.elements.cardCvv.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3); });
-
   const slotInPast = (all) => {
     if (all.date !== today || all.time === 'ASAP') return '';
     const [h, m] = all.time.split(':').map(Number);
@@ -65,26 +48,14 @@
     address: [R.required('Delivery address is required'), R.minLength(8, 'Please enter a full address (street, building)')],
     date: [R.required('Choose a delivery date'), R.dateNotPast('Delivery date cannot be in the past')],
     time: [R.custom((v, all) => (!v ? 'Choose a delivery time' : all.date !== today && v === 'ASAP' ? 'Pick an exact time for a future date' : slotInPast(all)))],
-    cardNumber: [R.when(isCard, R.cardNumber())],
-    cardExpiry: [R.when(isCard, R.cardExpiry())],
-    cardCvv: [R.when(isCard, R.cvv())],
     comment: [R.maxLength(300, 'Comment is too long (max 300 characters)')],
-  }, (v) => {
-    const fresh = DB.cart.detailed();
-    if (!fresh.length) { location.href = 'cart.html'; return; }
-    const tt = DB.totals(fresh, DB.promo.get());
-    const order = DB.orders.add({
-      userId: u.id,
-      userName: `${u.firstName} ${u.lastName}`,
-      items: fresh.map((i) => ({ dishId: i.dishId, name: i.name, price: i.price, qty: i.qty, image: i.image })),
-      subtotal: tt.subtotal, delivery: tt.delivery, discount: tt.discount, total: tt.total,
-      address: v.address.trim(), phone: v.phone.trim(),
+  }, async (v) => {
+    // Send delivery details only. PHP uses the session cart and recalculates the amount.
+    const order = await DB.orders.add({
+      name: v.name.trim(), address: v.address.trim(), phone: v.phone.trim(),
       deliveryDate: v.date, deliveryTime: v.time,
-      payment: v.payment === 'card' ? 'card •••• ' + v.cardNumber.replace(/\s/g, '').slice(-4) : 'cash',
-      comment: v.comment.trim(),
+      payment: v.payment, comment: v.comment.trim(),
     });
-    DB.cart.clear();
-    DB.promo.clear();
     location.href = 'success.html?id=' + order.id;
   });
 })();

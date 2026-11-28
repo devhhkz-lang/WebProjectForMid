@@ -2,6 +2,7 @@
 const App = (() => {
   const page = document.body.dataset.page || '';
 
+  // Данные пользователя и БД экранируются перед вставкой в HTML-шаблоны.
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ') + ' ₸';
   const stars = (r) => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
@@ -58,6 +59,20 @@ const App = (() => {
     setTimeout(() => t.classList.add('show'), 10);
     setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2600);
   };
+
+  // Async click handlers share one place to show request errors.
+  const action = (handler) => async (event) => {
+    try {
+      await handler(event);
+    } catch (error) {
+      toast(error.message || 'Please try again.', 'error');
+    }
+  };
+
+  const logout = action(async () => {
+    await DB.session.clear();
+    location.href = 'index.html';
+  });
 
   const confirmDialog = (message, okLabel = 'Delete') =>
     new Promise((resolve) => {
@@ -158,7 +173,7 @@ const App = (() => {
       burger.classList.toggle('open', open);
     });
     const out = document.getElementById('logout-btn');
-    if (out) out.addEventListener('click', () => { DB.session.clear(); location.href = 'index.html'; });
+    if (out) out.addEventListener('click', logout);
   };
 
   const renderFooter = () => {
@@ -199,15 +214,17 @@ const App = (() => {
     el.hidden = n === 0;
   };
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', action(async (e) => {
     const b = e.target.closest('[data-add]');
     if (!b) return;
-    const dish = DB.dishes.get(b.dataset.add);
-    if (!dish) return;
+    const id = Number(b.dataset.add);
     const qty = Number(b.dataset.qty || 1);
-    DB.cart.add(dish.id, qty);
+    // The catalog can include a new dish added after this page loaded.
+    await DB.cart.add(id, qty);
+    const dish = DB.dishes.get(id);
+    if (!dish) return;
     toast(`${qty > 1 ? qty + ' × ' : ''}${dish.name} added to cart`);
-  });
+  }));
   document.addEventListener('cart:changed', updateCartBadge);
   window.addEventListener('storage', updateCartBadge);
 
@@ -216,5 +233,5 @@ const App = (() => {
   updateCartBadge();
 
   return { esc, fmt, stars, fmtDate, fmtDay, params, user, initials, avatar, statusBadge, requireAuth, requireAdmin,
-    toast, confirm: confirmDialog, readImage, imageFileError, dishCard, updateCartBadge };
+    toast, action, logout, confirm: confirmDialog, readImage, imageFileError, dishCard, updateCartBadge };
 })();

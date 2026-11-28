@@ -81,7 +81,13 @@ const DB = (() => {
     { id: 12, name: 'Caramel Latte', category: 'Drinks', price: 1290, rating: 4.5, time: 8, image: 'images/dishes/latte.jpeg',
       description: 'Double espresso, steamed milk and salted caramel. 0.35 l.',
       ingredients: ['Espresso', 'Milk', 'Salted caramel'] },
+     { id: 13, name: 'Caramel Latte', category: 'Drink', price: 1290, rating: 4.5, time: 8, image: 'images/dishes/latte.jpeg',
+      description: 'Double espresso, steamed milk and salted caramel. 0.35 l.',
+      ingredients: ['Espresso', 'Milk', 'Salted caramel'] },
+  
   ];
+   
+   
 
   const seed = () => {
     if (localStorage.getItem(K.seeded)) return;

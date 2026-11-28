@@ -31,7 +31,7 @@
         </div>
       </div>`;
     document.getElementById('edit-btn').addEventListener('click', openEdit);
-    document.getElementById('logout').addEventListener('click', () => { DB.session.clear(); location.href = 'index.html'; });
+    document.getElementById('logout').addEventListener('click', App.logout);
   };
 
   const renderOrders = () => {
@@ -63,20 +63,22 @@
       </details>`).join('');
   };
 
-  list.addEventListener('click', async (e) => {
+  list.addEventListener('click', App.action(async (e) => {
     const rep = e.target.closest('[data-repeat]');
     const can = e.target.closest('[data-cancel]');
     if (rep) {
       const o = DB.orders.get(rep.dataset.repeat);
-      o.items.forEach((i) => { if (DB.dishes.get(i.dishId)) DB.cart.add(i.dishId, i.qty); });
+      for (const item of o.items) {
+        if (DB.dishes.get(item.dishId)) await DB.cart.add(item.dishId, item.qty);
+      }
       location.href = 'cart.html';
     }
     if (can && (await App.confirm('This order will be cancelled.', 'Cancel order'))) {
-      DB.orders.setStatus(can.dataset.cancel, 'Cancelled');
+      await DB.orders.setStatus(can.dataset.cancel, 'Cancelled');
       App.toast('Order cancelled');
       renderOrders();
     }
-  });
+  }));
 
   /* ----- edit dialog ----- */
   const validator = Validation.attach(form, {
@@ -86,11 +88,11 @@
     dob: [R.birthDate()],
     password: [R.optional(R.minLength(8, 'Password must be at least 8 characters')), R.optional(R.password())],
     confirm: [R.custom((v, all) => (all.password && v !== all.password ? 'Passwords do not match' : ''))],
-  }, (v) => {
+  }, async (v) => {
     const patch = { firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: v.phone.trim(), dob: v.dob };
     if (newPhoto) patch.photo = newPhoto;
     if (v.password) patch.password = v.password;
-    DB.users.update(u.id, patch);
+    await DB.users.update(u.id, patch);
     dialog.close();
     App.toast('Profile updated');
     location.reload();

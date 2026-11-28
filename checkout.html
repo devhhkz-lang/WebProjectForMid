@@ -32,17 +32,10 @@
         <div class="field"><label for="comment">Comment for the courier <span class="muted">(optional)</span></label><textarea id="comment" name="comment" maxlength="300" placeholder="Intercom code, floor, allergies…"></textarea><span class="error" role="alert"></span></div>
         <h2>Payment</h2>
         <div class="radio-cards field">
-          <label class="radio-card"><input type="radio" name="payment" value="card" checked> 💳 Card</label>
-          <label class="radio-card"><input type="radio" name="payment" value="cash"> 💵 Cash to courier</label>
+          <label class="radio-card"><input type="radio" name="payment" value="card"> 💳 Card (demo)</label>
+          <label class="radio-card"><input type="radio" name="payment" value="cash" checked> 💵 Cash to courier</label>
         </div>
-        <div class="card-fields" id="card-fields">
-          <div class="field"><label for="cardNumber">Card number</label><input id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19"><span class="error" role="alert"></span></div>
-          <div class="form-row">
-            <div class="field"><label for="cardExpiry">Expiry</label><input id="cardExpiry" name="cardExpiry" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"><span class="error" role="alert"></span></div>
-            <div class="field"><label for="cardCvv">CVV</label><input id="cardCvv" name="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3" type="password"><span class="error" role="alert"></span></div>
-          </div>
-          <p class="muted small">Demo only — card data is validated but never stored.</p>
-        </div>
+        <p class="muted small">Card is a demo payment option. No money is charged.</p>
         <button class="btn btn-primary btn-lg btn-block" type="submit">Confirm order</button>
       </form>
       <aside class="panel sticky" aria-label="Order summary" id="summary"></aside>
@@ -50,9 +43,6 @@
   </div>
 </main>
 <div id="site-footer"></div>
-<script src="js/storage.js"></script>
-<script src="js/validation.js"></script>
-<script src="js/main.js"></script>
-<script src="js/checkout.js"></script>
+<script type="module" src="js/boot.js" data-page-script="checkout"></script>
 </body>
 </html>

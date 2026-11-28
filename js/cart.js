@@ -10,6 +10,7 @@
       return;
     }
 
+    const quantity = items.reduce((sum, item) => sum + item.qty, 0);
     const code = DB.promo.get();
     const t = DB.totals(items, code);
     const left = Math.max(0, DB.FREE_DELIVERY_FROM - t.subtotal);
@@ -18,7 +19,7 @@
     root.innerHTML = `
       <div class="layout-2">
         <section class="panel" aria-label="Cart items">
-          <div class="section-head" style="margin-bottom:6px"><h2 style="margin:0">${items.reduce((s, i) => s + i.qty, 0)} items</h2>
+          <div class="section-head" style="margin-bottom:6px"><h2 style="margin:0">${quantity} ${quantity === 1 ? 'item' : 'items'}</h2>
             <button class="btn btn-ghost btn-sm" type="button" id="clear">Clear cart</button></div>
           ${items.map((i) => `
             <div class="cart-line" data-id="${i.dishId}">
@@ -60,40 +61,40 @@
           Validation.R.required('Enter a promo code'),
           Validation.R.custom((v) => (DB.promo.valid(v) ? '' : 'This promo code is not valid')),
         ],
-      }, (v) => {
-        DB.promo.set(v.code.trim().toUpperCase());
+      }, async (v) => {
+        await DB.promo.set(v.code.trim().toUpperCase());
         App.toast('Promo code applied');
         render();
       });
     }
   };
 
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act], #clear, #promo-remove');
-    if (!b) return;
-    if (b.id === 'clear') {
-      App.confirm('Remove all items from your cart?', 'Clear cart').then((ok) => { if (ok) { DB.cart.clear(); render(); } });
-      return;
+  root.addEventListener('click', App.action(async (event) => {
+    const button = event.target.closest('[data-act], #clear, #promo-remove');
+    if (!button || button.dataset.act === 'set') return;
+    if (button.id === 'clear') {
+      if (await App.confirm('Remove all items from your cart?', 'Clear cart')) await DB.cart.clear();
+    } else if (button.id === 'promo-remove') {
+      await DB.promo.clear();
+    } else {
+      const id = Number(button.closest('.cart-line').dataset.id);
+      const line = DB.cart.raw().find((item) => item.dishId === id);
+      if (!line) return;
+      if (button.dataset.act === 'inc') await DB.cart.add(id);
+      if (button.dataset.act === 'dec') await DB.cart.setQty(id, line.qty - 1);
+      if (button.dataset.act === 'del') await DB.cart.remove(id);
     }
-    if (b.id === 'promo-remove') { DB.promo.clear(); render(); return; }
-    if (b.dataset.act === 'set') return;
-    const row = b.closest('.cart-line');
-    const id = Number(row.dataset.id);
-    const line = DB.cart.raw().find((i) => i.dishId === id);
-    if (b.dataset.act === 'inc') DB.cart.setQty(id, Math.min(99, line.qty + 1));
-    if (b.dataset.act === 'dec') DB.cart.setQty(id, line.qty - 1);
-    if (b.dataset.act === 'del') DB.cart.remove(id);
     render();
-  });
+  }));
 
-  root.addEventListener('change', (e) => {
-    if (e.target.dataset.act !== 'set') return;
-    const id = Number(e.target.closest('.cart-line').dataset.id);
-    const n = parseInt(e.target.value, 10);
-    if (Number.isNaN(n) || n < 1) { App.toast('Quantity must be at least 1', 'error'); }
-    else DB.cart.setQty(id, Math.min(99, n));
+  root.addEventListener('change', App.action(async (event) => {
+    if (event.target.dataset.act !== 'set') return;
+    const id = Number(event.target.closest('.cart-line').dataset.id);
+    const quantity = event.target.valueAsNumber;
+    if (!Number.isInteger(quantity) || quantity < 1) App.toast('Quantity must be at least 1', 'error');
+    else await DB.cart.setQty(id, Math.min(99, quantity));
     render();
-  });
+  }));
 
   // guests must log in before checkout
   root.addEventListener('click', (e) => {

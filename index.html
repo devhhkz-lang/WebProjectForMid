@@ -20,18 +20,18 @@
       <div id="welcome"></div>
       <div class="hero-grid">
         <div>
-          <h1>Your favourite food, <span>delivered fast</span></h1>
-          <p class="lead">Burgers, pizza, sushi and more from the best kitchens in Almaty. Pick a dish, fill the cart, and we bring it to your door in 30 minutes.</p>
+          <h1>Almaty favourites, <span>delivered.</span></h1>
+          <p class="lead">Order burgers, pizza, sushi and more from the Foodly menu.</p>
           <form class="hero-search" id="hero-search" role="search">
-            <input type="search" name="q" placeholder="Search for burgers, pizza, sushi…" aria-label="Search dishes">
+            <input type="search" name="q" maxlength="100" placeholder="Search for burgers, pizza, sushi…" aria-label="Search dishes">
             <button class="btn btn-primary" type="submit">Search</button>
           </form>
           <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="menu.html">Get started</a>
+            <a class="btn btn-primary btn-lg" href="menu.html">Explore the menu</a>
             <a class="btn btn-secondary btn-lg" href="about.html">How it works</a>
           </div>
         </div>
-        <div class="hero-img"><img src="images/hero.svg" alt="Burger, pizza, sushi and salad" width="520" height="420"></div>
+        <div class="hero-img"><img src="images/dishes/cheeseburger.jpeg" alt="Classic cheeseburger from the Foodly menu" width="520" height="420" fetchpriority="high"></div>
       </div>
     </div>
   </section>
@@ -46,7 +46,7 @@
   <section class="section section-soft" aria-labelledby="pop">
     <div class="container">
       <div class="section-head"><h2 id="pop">Popular right now</h2><a href="menu.html">View all →</a></div>
-      <div class="grid grid-cards" id="popular"></div>
+      <div class="grid grid-cards" id="popular" aria-live="polite">Loading popular dishes…</div>
     </div>
   </section>
 
@@ -56,7 +56,7 @@
       <div class="grid grid-3">
         <article class="feature"><div class="icon" aria-hidden="true">⚡</div><h3>Fast delivery</h3><p>Hot food at your door in about 30 minutes, tracked from kitchen to courier.</p></article>
         <article class="feature"><div class="icon" aria-hidden="true">🥗</div><h3>Fresh &amp; quality</h3><p>Every dish is cooked to order from fresh ingredients by local kitchens.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">🎁</div><h3>Great offers</h3><p>Free delivery from 8 000 ₸ and 10% off your first order with code WELCOME10.</p></article>
+        <article class="feature"><div class="icon" aria-hidden="true">🎁</div><h3>Great offers</h3><p>Free delivery from 8 000 ₸ and 10% off with WELCOME10 with code WELCOME10.</p></article>
       </div>
     </div>
   </section>
@@ -76,16 +76,13 @@
   <section class="section">
     <div class="container">
       <div class="cta-banner">
-        <div><h2>Hungry? Get 10% off your first order</h2><p>Use promo code <b>WELCOME10</b> in your cart.</p></div>
+        <div><h2>Hungry? Get 10% off your order</h2><p>Use promo code <b>WELCOME10</b> in your cart.</p></div>
         <a class="btn btn-lg" href="menu.html">Order now</a>
       </div>
     </div>
   </section>
 </main>
 <div id="site-footer"></div>
-<script src="js/storage.js"></script>
-<script src="js/validation.js"></script>
-<script src="js/main.js"></script>
-<script src="js/home.js"></script>
+<script type="module" src="js/boot.js" data-page-script="home"></script>
 </body>
 </html>

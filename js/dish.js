@@ -54,9 +54,9 @@
 
   Validation.attach(form, {
     qty: [R.required('Enter a quantity'), R.integerBetween(1, 20, 'Quantity must be a whole number from 1 to 20')],
-  }, (v) => {
+  }, async (v) => {
     const n = Number(v.qty);
-    DB.cart.add(dish.id, n);
+    await DB.cart.add(dish.id, n);
     App.toast(`${n > 1 ? n + ' × ' : ''}${dish.name} added to cart`);
   });
 })();

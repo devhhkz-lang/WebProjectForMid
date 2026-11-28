@@ -1,17 +1,46 @@
-# Foodly — Online Food Ordering (Web Programming project, topic №13)
+# Foodly
 
-Menu → cart → checkout. Pure HTML / CSS / JavaScript, no build step. Data lives in `localStorage` (see `js/storage.js`).
+Учебное приложение доставки еды. Витрина, корзина, оформление заказа, личный кабинет и кабинет администратора работают через PHP, PDO и SQLite. Интерфейс использует HTML, CSS и обычный JavaScript.
 
-## Run
-Open `index.html` (or serve the folder: `python3 -m http.server`).
+## Запуск для защиты
 
-## Demo accounts
-- User: `demo@foodly.kz` / `Demo1234`
-- Admin: `admin@foodly.kz` / `Admin123`
-- Promo code: `WELCOME10` (−10%); free delivery from 8 000 ₸
+Нужен PHP 8.1 или новее с расширениями `pdo_sqlite` и `mbstring`. На Mac из этой папки выполните:
 
-## Pages
-index, menu (search/filter/sort), dish, cart, checkout, success, profile (edit + order history), admin (dashboard, users, dishes CRUD, orders + statuses), about (FAQ, contact), login, register, forgot.
+```sh
+FOODLY_DEMO=1 php -S 127.0.0.1:8108 router.php
+```
 
-## Structure
-css/style.css · js/{storage,validation,main,auth,home,menu,dish,cart,checkout,success,profile,admin,about}.js · images/
+Откройте <http://127.0.0.1:8108/>. Для администратора после входа откройте <http://127.0.0.1:8108/admin.html>.
+
+| Роль | Почта | Пароль |
+| --- | --- | --- |
+| Покупатель | demo@foodly.kz | Demo1234 |
+| Администратор | admin@foodly.kz | Admin123 |
+
+База создаётся при первом запросе и сохраняется вне веб-каталога в системной временной папке. Для гарантированного хранения между очистками системы задайте `FOODLY_DB` с абсолютным путём к файлу SQLite вне веб-каталога. Каталог-источник — `api/catalog.json`, схема — `api/schema.sql`, демо-данные добавляет функция `seed` в `api/common.php`. Пользовательские данные старой браузерной версии автоматически не импортируются.
+
+## Проверка
+
+```sh
+python3 tests/smoke.py
+```
+
+Сценарий поднимает отдельный PHP-сервер и проверяет приложение на новой временной базе. Тесты используют стандартную библиотеку Python 3 и не меняют базу для защиты.
+
+## Где смотреть код
+
+| Файл | Что показать |
+| --- | --- |
+| `api/schema.sql` | 9 таблиц, внешние ключи и ограничения. |
+| `api/common.php` | Подключение PDO, инициализация базы, тестовые записи и подготовленные запросы. |
+| `api/catalog.php` | Поиск, фильтрация, сортировка и пагинация в SQL. |
+| `api/app.php` | Сессия, роли, CSRF, регистрация, логин, CRUD блюд и транзакция заказа. |
+| `api/reports.php` | 8 SQL-отчётов для панели администратора. |
+| `js/menu.js` | Поиск без перезагрузки, отмена устаревших запросов, состояния интерфейса. |
+| `js/server.js` | Обмен JSON с PHP и последовательная отправка изменений корзины. |
+| `js/validation.js` | Подсказки формы и вывод ошибок от сервера. |
+| `css/style.css` | Цвета, сетки, карточки и правила адаптации. |
+
+Для защиты используется локальный сервер. Если преподавателю нужен внешний адрес, разместите приложение на PHP-хостинге с HTTPS, настройте маршрутизацию с тем же списком доступных ресурсов, что в `router.php`, и задайте отдельный `FOODLY_DB` вне каталога сайта. Для новой базы без демопользователей задайте `FOODLY_ADMIN_PASSWORD` длиной от 12 до 72 байт и оставьте `FOODLY_DEMO` выключенным. Встроенный PHP-сервер предназначен для демонстрации и разработки.
+
+Оплата картой обозначена как демонстрационная. Приложение не собирает платёжные реквизиты. Восстановление по почте требует почтовой интеграции, поэтому страница восстановления направляет к администратору.

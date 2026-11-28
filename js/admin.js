@@ -17,7 +17,7 @@
     render[tab]();
   };
   window.addEventListener('hashchange', show);
-  document.getElementById('admin-logout').addEventListener('click', () => { DB.session.clear(); location.href = 'index.html'; });
+  document.getElementById('admin-logout').addEventListener('click', App.logout);
 
   const table = (id, head, rows, empty) => {
     document.getElementById(id).innerHTML = rows.length
@@ -40,25 +40,25 @@
 
   /* ---------- dashboard ---------- */
   const renderDashboard = () => {
-    const users = DB.users.all(), orders = DB.orders.all(), dishes = DB.dishes.all();
-    const revenue = orders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + o.total, 0);
+    const orders = DB.orders.all();
+    const reports = DB.reports();
+    const summary = reports.Summary[0];
+
     document.getElementById('stats').innerHTML = [
-      ['Users', users.length], ['Orders', orders.length], ['Dishes', dishes.length], ['Revenue', App.fmt(revenue)],
-    ].map(([l, n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+      ['Users', summary.Customers], ['Orders', summary.Orders],
+      ['Dishes', summary.Dishes], ['Delivered revenue', App.fmt(summary.Revenue)],
+    ].map(([label, number]) => `<div class="stat"><div class="n">${number}</div><div class="l">${label}</div></div>`).join('');
 
-    const max = Math.max(1, ...DB.STATUSES.map((s) => orders.filter((o) => o.status === s).length));
-    document.getElementById('status-bars').innerHTML = DB.STATUSES.map((s) => {
-      const n = orders.filter((o) => o.status === s).length;
-      return `<div class="bar-row"><span>${s}</span><div class="bar"><span style="width:${(n / max) * 100}%"></span></div><b>${n}</b></div>`;
+    // PHP runs the eight SQL queries. JavaScript only formats the returned rows.
+    const reportRoot = document.getElementById('sql-reports');
+    reportRoot.innerHTML = Object.entries(reports).filter(([name]) => name !== 'Summary').map(([name, rows]) => {
+      if (!rows.length) return `<section class="panel"><h3>${E(name)}</h3><p class="muted">No results.</p></section>`;
+      const columns = Object.keys(rows[0]);
+      const header = columns.map((column) => `<th scope="col">${E(column)}</th>`).join('');
+      const body = rows.map((row) => `<tr>${columns.map((column) =>
+        td(E(column), E(row[column] ?? '—'))).join('')}</tr>`).join('');
+      return `<section class="panel"><h3>${E(name)}</h3><table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></section>`;
     }).join('');
-
-    const sold = {};
-    orders.filter((o) => o.status !== 'Cancelled').forEach((o) => o.items.forEach((i) => { sold[i.name] = (sold[i.name] || 0) + i.qty; }));
-    const top = Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const topMax = Math.max(1, ...top.map((t) => t[1]));
-    document.getElementById('top-dishes').innerHTML = top.length
-      ? top.map(([n, q]) => `<div class="bar-row" style="grid-template-columns:130px 1fr 30px"><span>${E(n)}</span><div class="bar"><span style="width:${(q / topMax) * 100}%"></span></div><b>${q}</b></div>`).join('')
-      : '<p class="muted">No sales yet.</p>';
 
     table('latest-orders', ['Order', 'Customer', 'Items', 'Total', 'Date', 'Status'], orders.slice(0, 5).map((o) => orderRow(o, false)), 'No orders yet');
   };
@@ -79,14 +79,14 @@
     table('users-table', ['User', 'Phone', 'Role', 'Orders', 'Joined', ''], rows, 'No users found');
   };
   document.getElementById('user-search').addEventListener('input', renderUsers);
-  document.getElementById('users-table').addEventListener('click', async (e) => {
+  document.getElementById('users-table').addEventListener('click', App.action(async (e) => {
     const b = e.target.closest('[data-del-user]');
     if (b && (await App.confirm('The user account will be deleted. Their past orders stay in the system.'))) {
-      DB.users.remove(b.dataset.delUser);
+      await DB.users.remove(b.dataset.delUser);
       App.toast('User deleted');
       renderUsers();
     }
-  });
+  }));
 
   /* ---------- dishes CRUD ---------- */
   const renderDishes = () => {
@@ -118,7 +118,7 @@
     time: [R.required('Cooking time is required'), R.integerBetween(1, 180, 'Time must be 1–180 minutes')],
     description: [R.required('Description is required'), R.minLength(10, 'Description must be at least 10 characters')],
     ingredients: [R.required('Add at least one ingredient')],
-  }, (v) => {
+  }, async (v) => {
     const data = {
       name: v.name.trim(), category: v.category.trim(), price: Math.round(Number(v.price)),
       rating: Math.round(Number(v.rating) * 10) / 10, time: Number(v.time),
@@ -126,11 +126,11 @@
     };
     if (editingId) {
       if (newImage) data.image = newImage;
-      DB.dishes.update(editingId, data);
+      await DB.dishes.update(editingId, data);
       App.toast('Dish updated');
     } else {
       data.image = newImage || 'images/dishes/default.svg';
-      DB.dishes.add(data);
+      await DB.dishes.add(data);
       App.toast('Dish added');
     }
     dialog.close();
@@ -162,19 +162,19 @@
   };
   document.getElementById('add-dish').addEventListener('click', () => openDish(null));
   document.getElementById('dish-cancel').addEventListener('click', () => dialog.close());
-  document.getElementById('dishes-table').addEventListener('click', async (e) => {
+  document.getElementById('dishes-table').addEventListener('click', App.action(async (e) => {
     const ed = e.target.closest('[data-edit]');
     const del = e.target.closest('[data-del]');
     if (ed) openDish(DB.dishes.get(ed.dataset.edit));
     if (del) {
       const d = DB.dishes.get(del.dataset.del);
       if (await App.confirm(`"${d.name}" will be removed from the menu.`)) {
-        DB.dishes.remove(d.id);
+        await DB.dishes.remove(d.id);
         App.toast('Dish deleted');
         renderDishes();
       }
     }
-  });
+  }));
 
   /* ---------- orders ---------- */
   const statusFilter = document.getElementById('order-status');
@@ -191,11 +191,15 @@
   statusFilter.addEventListener('change', renderOrders);
 
   const ordersTable = document.getElementById('orders-table');
-  ordersTable.addEventListener('change', (e) => {
+  ordersTable.addEventListener('change', App.action(async (e) => {
     if (!e.target.dataset.status) return;
-    DB.orders.setStatus(e.target.dataset.status, e.target.value);
+    try {
+      await DB.orders.setStatus(e.target.dataset.status, e.target.value);
+    } finally {
+      renderOrders();
+    }
     App.toast(`Order #${e.target.dataset.status} → ${e.target.value}`);
-  });
+  }));
   const od = document.getElementById('order-dialog');
   ordersTable.addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
@@ -216,13 +220,6 @@
   /* ---------- settings ---------- */
   document.getElementById('set-fee').textContent = App.fmt(DB.DELIVERY_FEE);
   document.getElementById('set-free').textContent = App.fmt(DB.FREE_DELIVERY_FROM);
-  document.getElementById('reset-data').addEventListener('click', async () => {
-    if (await App.confirm('All dishes, users and orders will be reset to the demo data.', 'Reset')) {
-      DB.reset();
-      location.href = 'login.html';
-    }
-  });
-
   const render = { dashboard: renderDashboard, users: renderUsers, dishes: renderDishes, orders: renderOrders, settings: () => {} };
   show();
 })();
